@@ -303,6 +303,22 @@ export class Table {
       }
     }
 
+    // Ensure the table is wide enough for its title line:
+    // " " + "─" + " title " + "─" + " " => title width + 4
+    if (this.options.title) {
+      const innerWidth = this.calculateTotalInnerWidth(widths);
+      const minInnerWidth = stringWidth(` ${this.options.title} `) + 4 - 2; // minus the 2 outer borders
+      if (innerWidth < minInnerWidth) {
+        const extraSpace = minInnerWidth - innerWidth;
+        const perColumn = Math.floor(extraSpace / this.columns.length);
+        const remainder = extraSpace % this.columns.length;
+
+        widths.forEach((w, i) => {
+          widths[i] = w + perColumn + (i < remainder ? 1 : 0);
+        });
+      }
+    }
+
     // Note: fullWidth option is kept for backward compatibility but doesn't force width
     // It allows the table to grow naturally to fit content, which works well when nested in panels
 
@@ -401,7 +417,8 @@ export class Table {
       // Calculate space for horizontal lines on either side of title
       const titleText = ` ${this.options.title} `;
       const titleWidth = stringWidth(titleText);
-      const availableSpace = tableWidth - titleWidth - 2; // -2 for spaces at start and end
+      // Column widths are already widened to fit the title; clamp defensively anyway
+      const availableSpace = Math.max(0, tableWidth - titleWidth - 2); // -2 for spaces at start and end
       const leftLineWidth = Math.floor(availableSpace / 2);
       const rightLineWidth = availableSpace - leftLineWidth;
 
